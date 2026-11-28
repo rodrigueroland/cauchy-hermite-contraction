@@ -1,0 +1,51 @@
+\begin{thebibliography}{1}
+
+\bibitem{ABH26}
+Akshima, Renas Bacho, Yu-Hsuan Huang, Eike Kiltz, Aysan Nishaburi, Samin
+  Nooripoor, Noah Tittelbach, and Emiel Wiedijk.
+\newblock A subexponential time algorithm for elliptic curve discrete
+  logarithm.
+\newblock Preprint, Version 0.2, Max Planck Institute for Security and Privacy
+  and Ruhr University Bochum, 29 October 2026.
+\newblock \url{https://github.com/bochum-crypto/subexponential-ecdl}.
+
+\bibitem{Ant26}
+{Claude (Anthropic)}.
+\newblock A $2^{o(n)}$ time algorithm for {3-SAT}.
+\newblock Preprint, \texttt{hexagon:2610.00577v1}, 26 October 2026.
+
+\bibitem{MU21}
+Leonardo de~Moura and Sebastian Ullrich.
+\newblock The {Lean 4} theorem prover and programming language.
+\newblock In {\em Automated Deduction -- CADE 28}, volume 12699 of {\em Lecture
+  Notes in Computer Science}, pages 625--635. Springer, 2021.
+
+\bibitem{LZR26}
+Shuchang Liu, Bingsheng Zhang, and Kui Ren.
+\newblock A deterministic subexponential-time algorithm for the discrete
+  logarithm problem.
+\newblock Preprint, The State Key Laboratory of Blockchain and Data Security,
+  Zhejiang University, 23 November 2026.
+\newblock \url{https://eprint.iacr.org/2026/3020}.
+
+\bibitem{Ope26}
+{OpenAI}.
+\newblock The exponential time hypothesis is false.
+\newblock Preprint, 17 October (revised 25 October) 2026.
+\newblock
+  \url{https://github.com/openai/math/blob/main/preprints/The-Exponential-Time-Hypothesis-is-False-October-25-2026/paper.pdf}.
+
+\bibitem{Rag88}
+Prabhakar Raghavan.
+\newblock Probabilistic construction of deterministic algorithms: Approximating
+  packing integer programs.
+\newblock {\em Journal of Computer and System Sciences}, 37(2):130--143, 1988.
+
+\bibitem{Sze26}
+Stefan Szeider.
+\newblock {OpenAI}'s claimed refutation of {ETH}: exhaustive search below
+  $2^{131071}$.
+\newblock Zenodo, 27 October 2026.
+\newblock \url{https://doi.org/10.5281/zenodo.23688832}.
+
+\end{thebibliography}

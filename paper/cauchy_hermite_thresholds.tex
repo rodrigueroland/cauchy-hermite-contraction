@@ -1,0 +1,488 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\IfFileExists{letltxmacro.sty}{%
+  \usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=green!45!black,urlcolor=blue!60!black]{hyperref}%
+}{%
+  \usepackage{url}%
+}
+\newcommand{\leanid}[1]{{\small\texttt{#1}}}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\FF}{\mathbb{F}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\OO}{\mathcal{O}}
+\newcommand{\KK}{\mathcal{K}}
+\newcommand{\AAcal}{\mathcal{A}}
+\newcommand{\EE}{\mathbb{E}}
+\newcommand{\PP}{\mathbb{P}}
+\newcommand{\Darr}{D_{\mathrm{arr}}}
+\newcommand{\DKL}{D_{\mathrm{KL}}}
+\newcommand{\Mlab}{M_{\mathrm{lab}}}
+\newcommand{\Qfilt}{\mathcal{Q}}
+\newcommand{\val}{\operatorname{val}}
+\newcommand{\poly}{\operatorname{poly}}
+\newcommand{\sbin}{s_2}
+
+\input{cauchy_hermite_numbers}
+% Author ORCID: https://orcid.org/0009-0007-1319-7083
+\makeatletter
+\@ifpackageloaded{hyperref}{\hypersetup{pdftitle={Cauchy-Hermite contraction, dense factor bases and residual costs},pdfauthor={Rodrigue ROLAND (ORCID: 0009-0007-1319-7083)},pdfsubject={28 November 2026 | ORCID: https://orcid.org/0009-0007-1319-7083},pdfkeywords={Boolean tensor network contraction, Cauchy-Hermite deformation, Discrete logarithm problem, Elliptic curves, Lean 4, ORCID: 0009-0007-1319-7083}}}{\pdfinfo{/Title (Cauchy-Hermite contraction, dense factor bases and residual costs) /Author (Rodrigue ROLAND (ORCID: 0009-0007-1319-7083)) /Subject (28 November 2026 | ORCID: https://orcid.org/0009-0007-1319-7083) /Keywords (Boolean tensor network contraction, Cauchy-Hermite deformation, Discrete logarithm problem, Elliptic curves, Lean 4, ORCID: 0009-0007-1319-7083)}}
+\makeatother
+\title{\textbf{Cauchy--Hermite Boolean tensor contraction:\\ precision loss, dense factor bases and residual costs}}
+\author{Rodrigue ROLAND}
+\date{28 November 2026}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+How much do sharper interpolation, packing and factor-base arguments tighten the Cauchy--Hermite Boolean tensor contraction framework of OpenAI (Appendix~D) and its deterministic discrete-logarithm reduction (Liu, Zhang and Ren)? We derive the exact worst $2$-adic coefficient loss at every active Hermite node, proving that the published $+8M(a+1)$ jet-shift penalty cancels identically and reducing the published leading precision coefficient $24/u$ by an asymptotic factor of $4$ to the globally optimal profile $\Lambda_{\mathrm{opt}}(u) = 36\cdot 4^{u-1}/((6u+4)4^{u-1}-1)$. Combined with active-only labeling in $[r]^u$, per-family packet rounding, globally optimal group count $r=9$ ($r=8$ among powers of two) and two-pass absolute-threshold bipartite labeling, exact integer verification shows that one level of contraction visits fewer than $2^M$ leaf assignments on subdivided networks at $M = 2^{\DegreeThreeWireExponent}$ ($\Delta_L \le 3$, vs.\ $2^{\PublishedThreeExponent}$ under the published one-step constants: a $\RatioThree\times$ smaller wire exponent), $M = 2^{\CoreAsymExponent}$ ($\Delta_L \le M^{3/4}$, vs.\ $2^{\PublishedCoreExponent}$: $\RatioCoreAsym\times$), and $M = 2^{\WorstAsymExponent}$ ($\Delta_L \le M^{9/10}$, vs.\ $2^{\PublishedWorstExponent}$: $\RatioWorstAsym\times$), for input precision $P_0 \le M$.
+
+For the deterministic discrete-logarithm reduction on a group of order $g$ with $m$ factor-base blocks and $E=6m+4$, we prove factor-base sumset density strictly above $1-1/E$ directly from the published collision and variance moments once $q\ge64E^2m$, $q^m\ge8Eg$ and the sampling population has at least $8E$ elements (accounting explicitly for diagonal collisions). This density halves the Stage~II lookup boundary per fixed translation from $4m$ to $2m$ tables and halves the nonnegative filter degree from $8m+2$ to $4m$. A deterministic cyclic assignment of padded boundary ports produces an exact regular residual multigraph without probabilistic variance. We bound its digit reconstructions and stopped-tensor entry work ($2^{O(b/m)}$), proving that the revised construction maintains the conditional $2^{O(b/\sqrt{\log\log b})}$ asymptotic bound while giving the exact finite entry-cost budget $t_{\max}$ for any specified implementation (distinguishing finite bit-operation crossover from mode-only projections such as $\log_2\log_2 b \simeq \ProjectedB$). All 45 core mathematical statements are mechanically verified in pure Lean~4.36.0 with zero \texttt{sorry} and zero custom axioms.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+The contraction of a Boolean tensor network with $M$ wires can be evaluated by summing over $2^M$ assignments. Appendix~D of OpenAI's counting algorithm~\cite{Ope26} organizes that sum through interpolation, packet decomposition and smaller tensor networks. This makes three quantities relevant to a finite comparison: how much precision interpolation loses, how many assignments reach a leaf, and how much one leaf costs to evaluate. A bound on the second quantity is useful even when the entry computations are expensive.
+
+The reduction from a fixed-width CNF formula with $n$ variables and $h$ clauses has $O_k(n+h)$ wires. Szeider's condition $n+h>2^{131071}$ is necessary to activate a step of the published schedule~\cite{Sze26}. The sparse witnesses below use the wire count of the already subdivided network. A conversion between the input counts and a common work unit would be necessary to compare the two numbers as a speed ratio. The other announced subexponential counting construction~\cite{Ant26} uses a different algebraic decomposition.
+
+Akshima et al.~\cite{ABH26} obtain an expected-time elliptic-curve discrete-logarithm algorithm from the tensor contraction bound. Liu, Zhang and Ren~\cite{LZR26} describe a conditional deterministic algorithm using explicit factor bases and terminal-preserving contraction. Their published bit-operation bounds are asymptotic. Throughout, the use of Appendix~D for computing a contraction assumes that construction is correct; all interpolation identities, packing estimates, density theorems and finite counting inequalities proved here are unconditional.
+
+\subsection*{Summary of contributions}
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
+  \item \textbf{Exact $2$-adic tapered Hermite loss and variational optimum (Section~\ref{sec:hermite}):} Lemma~\ref{lem:exact-v2-node} and Theorem~\ref{thm:tapered-hermite} prove that the $+q(i)(a-i)$ jet-shift penalty cancels \emph{identically} on every active node $t \in S_a \setminus \{0\}$, removing OpenAI Lemma~D.5's $+8M(a+1)$ term, and solve the variational profile problem in closed form via $z_j = (3j+8+4^{-j})/18$ with $\Lambda_{\mathrm{opt}}(u) = 36\cdot 4^{u-1}/((6u+4)4^{u-1}-1)$---a $4\times$ asymptotic reduction over the published $24/u$ coefficient (and $\LinearGain\%$ tighter than a same-mass linear taper at $u=244$).
+  \item \textbf{Active-only packing, optimal $r=9$ and $\RatioThree\times$--$\RatioCoreAsym\times$ smaller finite one-step wire exponents (Section~\ref{sec:packing}):} Labeling only active coordinates $[r]^u$ with per-family packet rounding (Lemma~\ref{lem:per-family}), proving global integer optimality of $r=9$ and power-of-two optimality of $r=8$ (Theorem~\ref{thm:group-opt}), and using two-pass absolute-threshold bipartite labeling~\eqref{eq:passes} reduces exact one-step leaf-visit witnesses ($B_{\mathrm{leaf}} < M$, same subdivided wire unit) from $2^{\PublishedThreeExponent}$ to $\mathbf{2^{\DegreeThreeWireExponent}}$ ($\RatioThree\times$, $\Delta_L \le 3$), from $2^{\PublishedCoreExponent}$ to $\mathbf{2^{\CoreAsymExponent}}$ ($\RatioCoreAsym\times$, $\Delta_L \le M^{3/4}$), and from $2^{\PublishedWorstExponent}$ to $\mathbf{2^{\WorstAsymExponent}}$ ($\RatioWorstAsym\times$, $\Delta_L \le M^{9/10}$) at $P_0 \le M$ (Table~\ref{tab:headline}).
+  \item \textbf{Proved Stage~I high-density coverage and halved Stage~II boundary (Section~\ref{sec:dlp}):} Controlling diagonal collisions via $q_* = \max\{64E^2m, \lceil(8Eg)^{1/m}\rceil\}$ proves sumset density $> 1 - 1/(6m+4)$ directly from the two published moments (Theorem~\ref{thm:coverage}), enabling majority-homomorphism certification per fixed translation with $2m$ lookup tables instead of $4m$ and filter degree $4m$ instead of $8m+2$ (Theorem~\ref{thm:majority-hom}).
+  \item \textbf{Deterministic cyclic residual balancing, full bit-operation ledger and 45 Lean~4 proofs (Sections~\ref{sec:residual}--\ref{sec:lean}):} Cyclic assignment of padded ports (Proposition~\ref{prop:cyclic}) produces an exact uniform residual multigraph ($k'/c$ edges per lookup--group pair, zero variance; exact residual leaf witnesses at $w = \RegularLowExponent$ and $\RegularHighExponent$), while Sections~\ref{sec:entry}--\ref{sec:ledger} track stopped-tensor entry cost ($2^{O(b/m)}$), digit reconstructions and outer scans to give the exact strict square-root budget $t_{\max}$ (Theorem~\ref{thm:work}), keeping the conditional $2^{O(b/\sqrt{\log\log b})}$ bound and separating full bit-operation crossover from mode-only projections ($\ProjectedB$ / relaxed floor $24\,577$). Every core statement (45 theorems across four modules, Table~\ref{tab:lean}) is verified in pure Lean~4.36.0.
+\end{enumerate}
+
+\section{Interpolation and packet notation}
+\label{sec:prelim}
+Let $G=(U,V,E_G)$ be a bipartite multigraph with $M=|E_G|$ wires, left and right degree bounds $\Delta_L,\Delta_R$, and precision $P_0$ bits. The input ring is $(\ZZ/2^{P_0}\ZZ)[V]/(V^\ell)$. Computations take place in $\AAcal_p=(\OO[V]/(V^\ell))/(2^p)$ with $\OO=\ZZ_{(2)}[U]/(f)$, where $f$ is irreducible modulo two and has sufficiently large degree for the residue-distinct lifts. We use the following parts of~\cite[Appendix~D.4]{Ope26}.
+
+
+At an active recursive call of depth $d$ with integer parameters $r \ge 3$, $1 \le u \le a$, $L = 2^a$, and $\alpha = 2^{a+1}$:
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
+  \item \textbf{Packet packing~\cite[Lemma~D.3]{Ope26}:} Vertices on each side are labeled in $[r]^a$ ($\Darr = r^{2a}$ in the original text). Edges with a common unordered symbol pair in every coordinate are partitioned into packets of $L = 2^a$ slots (unused slots have no ports); whenever coordinate $i$ has unequal symbols, bit~$i$ of the slot index $x \in \{0,\dots,L-1\}$ determines their orientation.
+  \item \textbf{Cauchy deformation~\cite[eqs.~(D.7)--(D.8) and Lemma~D.4]{Ope26}:} On $S_a = \{-L,\dots,L-1\}$ with $\mathcal{C}(T) = \prod_{t\in S_a}(T-t)$, the within-packet transfer kernel is
+  \[
+    W_{xy}(T) = \frac{\mathcal{C}(T)}{\mathcal{C}'(0)(T - (y-x))}, \qquad W(0) = I,
+  \]
+  yielding $F(T) = \sum_{X,Y\in\{0,1\}^M} A(Y) B(X) \prod_x l_{Y_x}((W(T)X)_x)$ of degree at most $M(2L-1)$, with $F(t+\alpha z) \in \AAcal[z]$ for every $t\in S_a$.
+  \item \textbf{Tapered Hermite recovery~\cite[Lemma~D.5 and eqs.~(D.9)--(D.11)]{Ope26}:} Active nodes $t \in S_a \setminus \{0\}$ with $i = v_2(t) < u$ receive multiplicity $q_t = q(i) > 0$, with $D_t = L / 2^i = 2^{a-i}$ nodes of valuation $i$. Setting $E_t(T) = \prod_{s\in S_a\setminus\{0,t\}} ((T-s)/(t-s))^{q_s}$, Hermite interpolation recovers $F(0)$ via
+  \begin{equation}\label{eq:hermite-origin}
+    F(0) = \sum_{t:\,q_t>0} E_t(0) \left(\left[\frac{F(t+\alpha z)}{E_t(t+\alpha z)}\right]_{< q_t}\right)(-t/\alpha),
+  \end{equation}
+  provided $\sum_{t\ne 0} q_t \ge M(2L-1) + 1$. Each active node is interpolated over $M(2L-1)+1$ residue-distinct lifts modulo working precision $p_t$.
+  \item \textbf{Crossing modes and child networks~\cite[Sections~D.4.5--D.4.6, eqs.~(D.12)--(D.16)]{Ope26}:} Fixing $t$ with $i = v_2(t) < u$, grouping vertices by coordinate $i$ makes $W(t)$ local. In any packet whose two symbols in coordinate~$i$ differ, partitioning columns into $2^{i+1}$ tiles $y = y_0 + 2^{i+1} j$ ($0 \le y_0 < 2^{i+1}$) yields the geometric expansion~\cite[eq.~(D.12)]{Ope26}
+  \begin{equation}\label{eq:mode-exp}
+    W_{xy}(T) = \sum_{b\ge 0} \frac{\mathcal{C}(T)}{\mathcal{C}'(0)(T - y_0 + x)} \left(\frac{2^{i+1}}{T - y_0 + x}\right)^b j^b \pmod{2^{p_t}},
+  \end{equation}
+  introducing one mode variable $Z$ of weight $w_Z = b+1$ per crossing packet, tile, and $b \ge 0$, with coefficient divisible by $2^{w_Z}$. Only monomials $\beta$ satisfying $\sum_Z w_Z \beta_Z < p_t$ survive, each factoring into $r$ independent child contractions.
+\end{enumerate}
+
+\begin{remark}[Structural assumptions]\label{rem:audit-appD}
+The slot bits encode orientations, so $r$ may be any integer at least three. A packet with equal symbols at the queried coordinate produces no crossing modes. Equation~(D.13) of~\cite{Ope26} is an upper bound on the number of variables per weight. Only coordinates $i<u$ are queried. After a split, retained vertices lie on one side and new packet vertices of degree at most $2L$ lie on the other. Computing an entry of a packet tensor costs $\exp(O(L\log s))$ at global scale $s$. Child computations inherit the precision of their individual lifts.
+\end{remark}
+
+\section{Exact 2-adic loss and normalized taper optimality}
+\label{sec:hermite}
+Liu, Zhang and Ren~\cite[Lemma~5.1]{LZR26} use the sufficient precision increment $8\lceil3M/u\rceil D_t+8M(a+1)$. The exact same-level valuation identifies a cancellation in the second term. We first evaluate the loss for a fixed profile, then minimize its normalized leading term.
+
+
+\begin{lemma}[Exact $2$-adic valuation at every active node]
+\label{lem:exact-v2-node}
+Let $a \ge 1$, $L = 2^a$, $1 \le u \le a$, and let $q : \{0,\dots,u-1\} \to \ZZ_{\ge 0}$ be any nonnegative profile (extended by $q(k)=0$ for $k \ge u$). For every active node $t \in S_a \setminus \{0\}$ with $i = v_2(t) < u$ and $D_t = 2^{a-i}$:
+\begin{equation}\label{eq:exact-Et}
+  v_2(E_t(0)) = D_t \sum_{k=1}^{u-1-i} \frac{k}{2^k}\,q(i+k) \;-\; q(i)\bigl(2 D_t - 2 - (a - i)\bigr).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Since $S_a = \{-L,\dots,L-1\}$ is a complete residue system modulo $2^{a+1}$, OpenAI's identity~\cite[eq.~(D.10)]{Ope26} states
+\[
+  v_2(E_t(0)) = \sum_{s\in S_a\setminus\{0,t\}} q_s\bigl(v_2(s) - v_2(t-s)\bigr)
+  = D_t \sum_{k=1}^{a-i} \frac{k}{2^k}\bigl(q(i+k) - q(i)\bigr).
+\]
+By elementary induction on $m = a - i \ge 0$ (verified in Lean~4 as \texttt{openai\_D10\_sum\_exact}),
+\begin{equation}\label{eq:D10-sum}
+  2^m \sum_{k=1}^{m} \frac{k}{2^k} = \sum_{k=1}^{m} k\,2^{m-k} = 2\cdot 2^m - 2 - m = 2 D_t - 2 - (a - i).
+\end{equation}
+Equivalently, indexing the $D_t$ nodes of valuation $i$ in order gives $m_1$ nodes below $t$ and $D_t - 1 - m_1$ above $t$; the sum of the same-level losses $v_2(t-s)-i$ is $(D_t - 1) + v_2(m_1!) + v_2((D_t - 1 - m_1)!)$. Since $D_t - 1 = 2^m - 1$ has all-$1$ binary expansion, $m_1$ and $(2^m - 1) - m_1$ are bitwise complements with $\sbin(m_1) + \sbin(2^m - 1 - m_1) = m$ (\texttt{popcount\_bit\_complement}). Legendre's formula $v_2(n!) = n - \sbin(n)$ (\texttt{legendre\_v2\_fact}) then yields $(D_t - 1) + (D_t - 1 - m) = 2 D_t - 2 - m$ independently of $m_1$ (\texttt{sameLevelDistLoss\_eq}). Since $q(i+k) = 0$ for $i+k \ge u$, substituting~\eqref{eq:D10-sum} gives~\eqref{eq:exact-Et}.
+\end{proof}
+
+\begin{theorem}[Exact cancellation and globally optimal tapered Hermite profile]
+\label{thm:tapered-hermite}
+For $M\ge1$ under the hypotheses of Lemma~\ref{lem:exact-v2-node}, the finite-$L$ interpolation constraint $\sum_{i=0}^{u-1} q(i) D_i \ge M(2L-1)+1$ is equivalent to $\sum_{i=0}^{u-1} q(i)\,2^{-i} \ge 2\theta M$, where $\theta := 1 - \frac{M-1}{2ML} \in [1-2^{-(u+1)}, 1]$ (in particular $\sum_{i=0}^{u-1} q(i)\,2^{-i} \ge 2M$ is always sufficient). In part (a), let each active multiplicity be a positive integer. Parts (b) and (c) concern the continuous relaxation.
+\begin{enumerate}[label=(\alph*),leftmargin=1.8em,itemsep=3pt]
+  \item \emph{(Exact cancellation of $+8M(a+1)$ at every active node.)} Write the linear combination~\eqref{eq:hermite-origin} as $F(0) = \sum_{t: q_t > 0} \sum_{j=0}^{q_t-1} c_{t,j} [z^j]F(t+\alpha z)$. Then for every active node $t \in S_a \setminus \{0\}$ with $i = v_2(t) < u$ and every $0 \le j < q(i)$,
+  \begin{equation}\label{eq:thmA-cancel}
+    -v_2(c_{t,j}) \;\le\; D_t\!\left(2 q(i) - \sum_{k=1}^{u-1-i} \frac{k}{2^k}\,q(i+k)\right) - q(i) - (a - i + 1),
+  \end{equation}
+  with equality at $j = q(i) - 1$.
+  \item \emph{(Closed-form variational optimum.)} Define the reverse-indexed profile $z_j = (3j + 8 + 4^{-j})/18$ for $0 \le j < u$, and set
+  \[
+    \Lambda_{\mathrm{opt}}(u) = \frac{36 \cdot 4^{u-1}}{(6u + 4)\cdot 4^{u-1} - 1} = \frac{6}{u + \tfrac{2}{3} - \tfrac{1}{6\cdot 4^{u-1}}}.
+  \]
+  For the continuous profile relaxation, $q^*(i) = \Lambda_{\mathrm{opt}}(u) M\, z_{u-1-i}$ satisfies $\sum_{i=0}^{u-1} q^*(i) 2^{-i} = 2M$ (and $\theta q^*(i)$ attains the exact finite-$L$ constraint $2\theta M$) with constant normalized precision loss
+  \[
+    2 q^*(i) - \sum_{k=1}^{u-1-i} \frac{k}{2^k}\,q^*(i+k) = \Lambda_{\mathrm{opt}}(u)\, M \qquad \text{for every } 0 \le i < u.
+  \]
+  \item \emph{(Global optimality.)} For \emph{every} nonnegative profile $q(0),\dots,q(u-1)$ satisfying the sufficient constraint $\sum_{i=0}^{u-1} q(i) 2^{-i} \ge 2M$,
+  \begin{equation}\label{eq:thmA-lower}
+    \max_{0 \le i < u}\!\left(2 q(i) - \sum_{k=1}^{u-1-i} \frac{k}{2^k}\,q(i+k)\right) \;\ge\; \Lambda_{\mathrm{opt}}(u)\, M \;>\; \frac{6 M}{u + 2/3};
+  \end{equation}
+  under the exact finite-$L$ interpolation constraint $\sum_{i=0}^{u-1} q(i) 2^{-i} \ge 2\theta M$, the exact lower bound is $\Lambda_{\mathrm{opt}}(u)\,\theta M$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{(a)} By~\cite[Lemma~D.5]{Ope26}, $E_t(t+\alpha z) = \prod_{s\ne 0,t}(1 + \frac{\alpha z}{t-s})^{q_s}$ has integral coefficients in $\OO[z]$ and constant term~$1$ because $v_2(\alpha/(t-s)) = (a+1) - v_2(t-s) \ge 1$. Hence $g(z) = E_t(t+\alpha z)^{-1} \bmod z^{q_t}$ lies in $\OO[z]$ with $g_0 = 1$ and $v_2(g_m) \ge m \ge 0$. In~\eqref{eq:hermite-origin}, $c_{t,j} = E_t(0) \sum_{k=j}^{q_t-1} (-t/\alpha)^k g_{k-j}$. Since $v_2(-t/\alpha) = -(a-i+1)$, every term has $v_2((-t/\alpha)^k g_{k-j}) \ge -k(a-i+1) \ge -(q_t-1)(a-i+1)$, with equality at $j=k=q_t-1$ (where $g_0=1$). Adding this to $-v_2(E_t(0))$ from Lemma~\ref{lem:exact-v2-node} gives
+\[
+  q(i)\bigl(2 D_t - 2 - (a - i)\bigr) + (q(i) - 1)(a - i + 1) = 2 q(i) D_t - q(i) - (a - i + 1),
+\]
+canceling $+q(i)(a-i)$ identically (\texttt{theoremA\_exact\_cancellation\_all\_nodes}).
+
+\emph{(b)} Reversing indices via $r = u - 1 - i \in \{0,\dots,u-1\}$, we seek $z_0,\dots,z_{u-1}$ satisfying the lower-triangular Volterra recurrence
+\begin{equation}\label{eq:volterra}
+  2 z_r - \sum_{k=1}^{r} \frac{k}{2^k}\, z_{r-k} = 1 \qquad (0 \le r < u).
+\end{equation}
+With $Z(T) = \sum_{r\ge 0} z_r T^r$ and $\sum_{k\ge 1} k(T/2)^k = (T/2)/(1-T/2)^2$, equation~\eqref{eq:volterra} reads
+\begin{align*}
+  Z(T)\left(2 - \frac{T/2}{(1-T/2)^2}\right) &= \frac{1}{1-T}, \\
+  Z(T) = \frac{(1-T/2)^2}{2(1-T)^2(1-T/4)}
+       &= \frac{1}{6(1-T)^2} + \frac{5}{18(1-T)} + \frac{1}{18(1-T/4)},
+\end{align*}
+giving $z_r = \frac{1}{6}(r+1) + \frac{5}{18} + \frac{1}{18\cdot 4^r} = (3r + 8 + 4^{-r})/18$. Direct summation yields
+\[
+  \sum_{i=0}^{u-1} \frac{z_{u-1-i}}{2^i} = 2^{-(u-1)} \sum_{r=0}^{u-1} 2^r z_r = \frac{(6u + 4)\cdot 4^{u-1} - 1}{18 \cdot 4^{u-1}},
+\]
+proved identically in cleared integer arithmetic in Lean~4 (\leanid{theoremA\_optimal\_taper\_identity} and \leanid{theoremA\_optimal\_taper\_total\_sum}). Scaling by $\Lambda_{\mathrm{opt}}(u) M$ satisfies $\sum_{i=0}^{u-1} q^*(i) 2^{-i} = 2M$.
+
+\emph{(c)} Let $x_r = q(u-1-r) \ge 0$ and suppose $2 x_r - \sum_{k=1}^r \frac{k}{2^k} x_{r-k} \le \Lambda$ for all $0 \le r < u$. Because all kernel weights $k/2^k$ are nonnegative, strong induction on $r$ immediately gives $x_r \le \Lambda z_r$ pointwise for every $0 \le r < u$ (\texttt{theoremA\_variational\_optimality}). Multiplying by $2^r$, summing over $r = 0,\dots,u-1$, and using $\sum_{r=0}^{u-1} 2^r x_r \ge 2M \cdot 2^{u-1}$ gives $2M \le \Lambda \cdot \frac{(6u+4)4^{u-1}-1}{18\cdot 4^{u-1}}$, i.e.\ $\Lambda \ge \Lambda_{\mathrm{opt}}(u) M > \frac{6M}{u+2/3}$ (\texttt{theoremA\_global\_lower\_bound}).
+\end{proof}
+
+\begin{remark}[Integer orders and the size of the improvement]\label{rem:linear}
+For $q_i=\lceil\theta q^*(i)\rceil$, rounding adds less than two to each normalized row $R_i=2q_i-\sum_{k>0}k2^{-k}q_{i+k}$. All finite computations below use the integer orders and the exact loss~\eqref{eq:thmA-cancel}. A linear profile with the same sufficient mass $2M$ has $q_i=h(u-i)$, $h=M/(u-1+2^{-u})$. At reverse index $j=u-1-i$, summation gives $R_i=h[6-(j+4)2^{-j}]$. At $u=244$ its maximum is $0.02469136M$, compared with $0.02452316M$ for the optimum, an excess of $\LinearGain\%$. The factor four is the limiting ratio of the published coefficient $24/u$ to $\Lambda_{\rm opt}(u)$. A direct rational calculation verifies all 1,248 coefficients at the 224 active nodes for $(a,u)=(3,2),(4,3),(5,4),(6,5)$.
+\end{remark}
+
+
+\section{Packing and finite one-step witnesses}
+\label{sec:packing}
+
+We now tighten the vertex labeling, packet rounding, mode-count saddle point, and group count $r$ in~\cite[Sections~D.4.2 and~D.4.5]{Ope26}.
+
+\subsection{Labeling the active coordinates and rounding each packet family}
+
+By Remark~\ref{rem:audit-appD}, coordinates $u \le i < a$ are never referenced by crossing modes. We therefore label vertices on each side in $[r]^u$ instead of $[r]^a$, reducing the number of ordered pair-label classes from $r^{2a}$ to $\Darr = r^{2u}$.
+
+A subtle padding issue arises if one follows~\cite[Lemma~D.3]{Ope26} literally and rounds every class load up to a uniform multiple of $L = 2^a$: a diagonal pair-label class with equal symbols in all $u$ coordinates ($u' = 0$) consumes $L = 2^a$ slots per packet, which under uniform rounding would waste up to $\Darr \cdot 2^a = (2r^2)^u 2^{a-u}$ slots. We resolve this by \emph{per-family rounding}.
+
+\begin{lemma}[{Per-family packet rounding on $[r]^u$}]
+\label{lem:per-family}
+Fix a labeling of $U$ and $V$ in $[r]^u$ such that every ordered pair-label class $(\gamma_L, \gamma_R) \in [r]^{2u}$ has at most $(1+\delta_{\mathrm{ch}}) M / r^{2u}$ edges. Group ordered classes by their unordered symbol pair in each of the $u$ coordinates: a family with $u' \in \{0,\dots,u\}$ unequal coordinates comprises $2^{u'}$ ordered classes. Pad each ordered class in that family to a common multiple of $2^{a-u'}$ (using $2^{a-u'}$ slots per orientation in each packet of size $L = 2^a$; bits $u \le i < a$ always index copies). Then:
+\begin{enumerate}[label=(\roman*),leftmargin=1.8em,itemsep=2pt]
+  \item Every packet satisfies properties 1--3 of~\cite[Lemma~D.3]{Ope26} for all $0 \le i < u$.
+  \item The total number of packets is at most
+  \begin{equation}\label{eq:per-family-pkts}
+    \#\text{packets} \;\le\; \frac{(1+\delta_{\mathrm{ch}}) M}{L} + \left(\frac{r(r+1)}{2}\right)^u,
+  \end{equation}
+  so the final rounding contributes at most $\bigl(r(r+1)\bigr)^u 2^{a-u}$ slots. Relative to the original $M$ edges the total unused capacity also includes the allowance $\delta_{\rm ch}M$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Each family $F$ having $u'(F)$ unequal coordinates has maximum ordered-class load $H_{\max}(F) \le (1+\delta_{\mathrm{ch}})M/r^{2u}$, so it requires $\lceil H_{\max}(F) / 2^{a-u'(F)} \rceil \le 2^{u'(F)} H_{\max}(F) / L + 1$ packets. Summing the first term over all families via \leanid{active\_label\_ordered\_pairs\_exact},
+\[
+  \sum_{u'=0}^{u} \binom{u}{u'} r^{u-u'} (r(r-1))^{u'} = \bigl(r + r(r-1)\bigr)^u = r^{2u},
+\]
+giving at most $(1+\delta_{\mathrm{ch}})M / L$. Summing the $+1$ rounding packet per family counts unordered-pair families (\texttt{per\_family\_packet\_rounding\_exact}):
+\[
+  \sum_{u'=0}^{u} \binom{u}{u'} r^{u-u'} \left(\frac{r(r-1)}{2}\right)^{u'} = \left(\frac{r(r+1)}{2}\right)^u.
+\]
+Multiplying the family-rounding term by $L = 2^a = 2^u \cdot 2^{a-u}$ gives at most $(r(r+1))^u 2^{a-u}$ additional slots. Real port counts per symbol in coordinate $i$ do not include unused slots and are controlled directly by the pair-label upper bound.
+\end{proof}
+
+\subsection{Mode count and optimal number of groups}
+
+By Lemma~\ref{lem:per-family}, whenever $(r(r+1))^u 2^{a-u} \le \delta_{\mathrm{pad}} M$ with $\delta = \delta_{\mathrm{ch}} + \delta_{\mathrm{pad}}$, there are at most $(1+\delta)M/L$ packets in total. At active level $i < u$, only packets with unequal symbols in coordinate~$i$ (fraction $(r-1)/r$ of ordered classes, and $(r-1)/(r+1) < (r-1)/r$ of leftover family packets) generate crossing modes~\cite[Section~D.4.5]{Ope26}. Hence the number of mode variables of each weight $w \ge 1$ is at most
+\begin{equation}\label{eq:K-mode}
+  K = \frac{r-1}{r} \cdot \frac{(1+\delta)M}{L} \cdot 2^{i+1} = \frac{r-1}{r} \cdot \frac{2(1+\delta) M}{D_t}.
+\end{equation}
+Combining~\eqref{eq:K-mode} with the generating-product estimate of~\cite[Section~D.4.5]{Ope26}, for any $\theta > 0$ the number $N_{\mathrm{mode}}$ of tuples $\beta$ with $\sum_Z w_Z \beta_Z < p_t$ satisfies
+\[
+  \ln N_{\mathrm{mode}} \le \theta p_t + K \sum_{j\ge 1} -\ln(1 - e^{-\theta j}) < \theta p_t + \frac{\pi^2 K}{6\theta}.
+\]
+
+The optimum of this last analytic majorant gives
+\begin{equation}\label{eq:finite-mode}
+  \log_2 N_i \le A_i=\frac{\pi}{\ln2}\sqrt{\frac{2K_i p_i}{3}},\qquad
+  p_i=P_0+\max\{0,D_iR_i-q_i-(a-i+1)\}.
+\end{equation}
+Here $K_i$ is the right-hand side of~\eqref{eq:K-mode}. This root formula keeps the input precision explicit. In a child it is the precision at the parent lift that replaces $P_0$. With $P_0$ negligible on the scale $MD_i/u$, the leading coefficient is $C_0=2\sqrt{2}\pi/\ln2$. Equal levels and a geometric shrink factor $2/r$ give the continuous leading objective $f(r)=r(r-1)\log_2(r)/(r-2)^2$. The following result is exact for this objective.
+
+
+\begin{theorem}[Global integer and power-of-two optimality of the group count]
+\label{thm:group-opt}
+Let $f(r) = \frac{r(r-1)\log_2 r}{(r-2)^2}$ for integers $r \ge 3$.
+\begin{enumerate}[label=(\alph*),leftmargin=1.8em,itemsep=2pt]
+  \item $r = 9$ is the unique global minimizer of $f$ over all integers $r \ge 3$: $f(9) = \frac{72}{49}\log_2 9 \approx 4.65785 < f(r)$ for every $r \ge 3$, $r \ne 9$.
+  \item $r = 8$ is the unique minimizer of $f$ over all powers of two $r = 2^k$ ($k \ge 2$): $f(8) = \frac{14}{3} \approx 4.66667 < f(2^k)$ for all $k \ge 2$, $k \ne 3$ (only $+0.19\%$ above $f(9)$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(a) is equivalent to the exact integer inequality $9^{72(r-2)^2} < r^{49 r(r-1)}$ for all $r \ge 3, r \ne 9$. For $r \ge 26$, $9^{72} < 26^{49} \le r^{49}$ and $(r-2)^2 < r(r-1)$; the finite cases $r \in \{3,\dots,25\}\setminus\{9\}$ follow from explicit reduced rational exponent certificates (verified in Lean~4 as \texttt{r9\_globally\_optimal}). Part~(b) reduces to $14(2^k-2)^2 < 3\cdot 2^k(2^k-1)k$, immediate for $k=2,4$ and for $k \ge 5$ since $3k \ge 15 > 14$ (\texttt{r8\_optimal\_among\_powers\_of\_two}).
+\end{proof}
+
+\subsection{Bipartite labeling at an absolute load threshold}
+Let $R=r^u$, and put $H(d)=(1+d)\ln(1+d)-d$. Label the left vertices independently in $R$ classes. The load in a class has mean $M/R$ and independent summands bounded by $\Delta_L$. After the left pass each load is at most $L_*=(1+d_1)M/R$. On the right, a cell in row $\gamma$ has mean $L_\gamma/R\le L_*/R$ and independent summands bounded by $\Delta_R$. The exponential moment at any positive tilt increases with the upper bound for that mean. Applying it to the common absolute threshold $(1+d_2)L_*/R$ gives simultaneous labels if
+\begin{equation}\label{eq:passes}
+   M/\Delta_L>R\ln(2R)/H(d_1),\qquad
+   M/\Delta_R>R^2\ln(2R^2)/H(d_2).
+\end{equation}
+Indeed, scaling each summand to $[0,1]$ and using the chord bound for its exponential gives an upper tail at $(1+d)\bar\mu$ of at most $\exp[-\bar\mu H(d)/\Delta]$ whenever the mean is at most $\bar\mu$. The union bound in each pass is less than $1/2$. In particular a lightly loaded row is tested against the same absolute threshold as a heavy row. Labels can be chosen by conditional expectations~\cite{Rag88}. For integer loads one can use rational bases $B>1$ for the scores $B^{\rm load}$ and integer overload thresholds. A strictly feasible real tilt admits a rational base by continuity. For the asymptotic schedules below fixed tolerances leave polynomially large exponents in the tail bounds, so a rational base with $B-1=\Theta(1/\Delta)$ and a sufficiently small fixed coefficient suffices; its finite expectations are products of rational vertex factors.
+
+\subsection{A finite budget for leaf assignments}
+\label{sec:witness}
+Consider one split, followed by direct summation in each of the $r$ children. Write $\rho=2(1+\delta)/r$. For any target group, the left and right incidences give at most $\lceil\rho M\rceil$ real edges. There are at most $2L$ nodes and $M(2L-1)+1$ lifts at each. Hence an upper bound for the log base two of the number of leaf assignments visited, counting repeated visits, is
+\begin{equation}\label{eq:leafvisits}
+ B_{\rm leaf}=
+ \left\lceil\log_2\bigl(2L[M(2L-1)+1]r\bigr)\right\rceil+
+ \lceil\rho M\rceil+\left\lceil\max_{i<u} A_i\right\rceil .
+\end{equation}
+Table~\ref{tab:headline} records actual witnesses to $B_{\rm leaf}<M$ at $M=2^w$. Evaluating a tensor or an interpolation coefficient has its own bit cost. Thus the comparison here counts visits to Boolean assignments. No minimality in $w$ is assumed.
+
+\begin{table}[htbp]
+\centering\small\setlength{\tabcolsep}{5pt}
+\caption{Finite one-step leaf-visit witnesses ($B_{\mathrm{leaf}} < M$ at $M=2^w$) compared on the same subdivided wire unit against the published Appendix~D one-step parameters ($w_{\mathrm{pub}}$: $r=64, u=2\,402, a=4\,804$, Lemma~D.3 $L_2$ packing and Lemma~D.5 precision, without the extra $\varepsilon=2^{-17}$ schedule throttle). In the upper panel $\Delta_R\le2$; Gain is $w_{\mathrm{pub}}/w$ at $P_0\le M$.}\label{tab:headline}
+\begin{tabular}{@{}cc r rr rr r@{}}
+\toprule & & \textbf{Published} & \multicolumn{2}{c}{\textbf{Ours} ($P_0\le M$)} & \multicolumn{2}{c}{\textbf{Ours} ($P_0\le10M$)} & \\
+\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+$r$ & $\Delta_L$ at most & $w_{\mathrm{pub}}$ & $w$ & $u,a$ & $w$ & $u,a$ & Gain\\
+\midrule \WitnessRows
+\midrule \multicolumn{8}{c}{Both sides have the stated degree cap, $r=9$}\\
+\midrule
+\multicolumn{2}{c}{$\Delta_L,\Delta_R$ at most} & $w_{\mathrm{pub}}$ & $w$ & $u,a$ & $w$ & $u,a$ & Gain\\
+\midrule \SymmetricRows \bottomrule
+\end{tabular}
+\end{table}
+
+For reproducibility, $\delta=1/500$ and $\delta_{\rm pad}/\delta$ is $4/5$ for degree three and $1/20$ for the other rows. With $y=\delta-\delta_{\rm pad}$ use $d_1=d_2=y/(2+y)$ so $(1+d_1)^2\le1+y$. The calculation enforces~\eqref{eq:passes} and the rounding condition using $H(d)\ge d^2/[2(1+d)]$, which follows by integrating $\ln(1+t)\ge t/(1+d)$ on $[0,d]$. It then verifies~\eqref{eq:leafvisits} by integer square comparison with $\pi<355/113$ and $\ln2>0.693147$. Floating-point screening only selects candidate parameters. For example the upper exponent for the first row at $P_0=M$ is less than $0.999785M$.
+
+
+\section{Dense factor bases and certification by translations}
+\label{sec:dlp}
+Write $g=|G|$, $n=|\Omega|$, and $b=\lceil\log_2 p\rceil$. For $\FF_p^*$ the sampling population has $n=g$; for a prime-order elliptic curve over $\FF_p$ it has $n=g-1$. The group operation is written additively. There are $m\ge2$ factor-base blocks. The seed $s$ of the affine-interval construction defines the tuple count $W_s$, the collision count $C_s=\sum_x d_s(x)^2$ and the attained sumset $D_s$, where $d_s(x)$ counts the tuples summing to $x$.
+
+\subsection{An explicit coverage bound from the two moments}
+\begin{theorem}[Coverage with diagonal collisions]\label{thm:coverage}
+Let $E=6m+4$, $K=4E$. In the large-population branch $n\ge64E^2m$, choose
+\begin{equation}\label{eq:block}
+ q_*=\max\{64E^2m,\lceil(8Eg)^{1/m}\rceil\},\qquad
+ T=\lceil p q_*/n\rceil,\quad q=nT/p,\quad\mu=q^m .
+\end{equation}
+Under the finite uniform-seed moment estimates of~\cite[eqs.~(3.3)--(3.4)]{LZR26}, there exists a seed whose sumset satisfies $E|G\setminus D_s|<g$. It can be selected by conditional expectations under the counting hypothesis of that construction. In the complementary branch, enumerating $G$ and taking $F_i=G$ gives full coverage in a group of at most $64E^2m+1$ elements.
+\end{theorem}
+
+\begin{proof}
+Since $g\le n+1$, $m\ge2$ and $n\ge64E^2m$, we have $n^m\ge n^2\ge8E(n+1)$. Thus $q_*\le n$, $T\le p$, $q\ge q_*$ and $\mu\ge8Eg$. In particular $q$ and $\mu$ are positive rationals. Put $A=(1+1/q)^m$. The normalized collision and variance estimates yield
+\begin{align}
+ \EE[gC_s/\mu^2]&\le g/\mu+(g/n)A,\qquad
+ \EE[(W_s/\mu-1)^2]\le A-1, \label{eq:moments}\\
+ \EE[\Phi_K]&\le g/\mu+(g/n)A+4E(A-1),\qquad
+ \Phi_K=gC_s/\mu^2+4E(W_s/\mu-1)^2. \label{eq:potential}
+\end{align}
+The diagonal collision pairs account for $g/\mu$. The bound on the population gives $g/n-1\le1/(8E)$ and $g/n\le2$. If $2mx\le1$, $x\ge0$, induction gives $(1+x)^m\le1+2mx$: the inductive step uses $2jx^2\le x$ for $j<m$. Hence $A-1\le1/(32E^2)$. Together with $g/\mu\le1/(8E)$ this gives
+\[
+ \EE[\Phi_K]-1\le\frac1{8E}+\frac1{8E}+\frac{4E+2}{32E^2}
+ \le\frac7{16E}<\frac1{2E}.
+\]
+Some seed has potential no larger than its mean. For algorithmic selection, choose successive seed bits to keep the conditional mean from increasing. Equation~(3.5) of~\cite{LZR26} evaluates the same collision, tuple and squared-tuple counts with the new rational coefficient.
+
+For that seed let $z=W_s/\mu$, $c=gC_s/\mu^2$ and $d=|D_s|/g$. Cauchy--Schwarz gives $z^2\le cd$. If $d\le1-1/E$, then $Ez^2\le(E-1)c$. Writing $v=z-1$ gives
+\begin{align*}
+ (E-1)\{2E(c+4Ev^2-1)-1\}
+ &\ge E(2Ev+1)^2+2E^2(2E-3)v^2+1>0 .
+\end{align*}
+This contradicts $\Phi_K<1+1/(2E)$ and proves the strict density bound. In the small branch $g=O(m^3)$, and $p$ is polynomial in $g$ by Hasse's bound in the elliptic case and by $g=p-1$ in the multiplicative case. Enumeration is therefore compatible with this case split.
+\end{proof}
+
+For $m=2$ and $p=2^{61}-1$ in $\FF_p^*$, the earlier mass requirement $\mu\ge16g$ permitted $q_*=\BlockOld$ and the majorant in~\eqref{eq:potential} was $\CoverageOld$. Rule~\eqref{eq:block} gives $q_*=\BlockNew$ and majorant $\CoverageNew$, below $33/32$. These are upper bounds on an expectation. The finite-seed theorem in Lean takes the normalized multiplicities on the attained support, proves the Cauchy--Schwarz step and uses the two raw inequalities~\eqref{eq:moments} to obtain a seed satisfying the density requirement.
+
+\subsection{A relation on two tuples for each fixed translation}
+
+
+\begin{theorem}[Majority-homomorphism certification and degree-$4m$ filter]
+\label{thm:majority-hom}
+Let $G = \langle P \rangle$ have order $M = \Mlab \ge 2$, let $m \ge 1$, and let $U = \bigsqcup_{i=1}^m F_i$ be a factor base whose $m$-fold sumset $D = F_1+\dots+F_m$ satisfies $(6m+4)|G\setminus D| \le M$ (in particular $D + D = G$). Let $y : U \cup \{O, P\} \to \{0,\dots,M-1\}$ satisfy $y(O) = 0$, $y(P) = 1$, and suppose that for every $Z \in U \cup \{O, P\}$ and every pair $\mathbf{X}, \mathbf{Y} \in \prod_{i=1}^m F_i$,
+\begin{equation}\label{eq:2m1-rel}
+  \val(\mathbf{Y}) = \val(\mathbf{X}) + Z \;\Longrightarrow\; \Lambda_y(\mathbf{Y}) - \Lambda_y(\mathbf{X}) - y(Z) \equiv 0 \pmod{M},
+\end{equation}
+where $\Lambda_y(\mathbf{X}) = \sum_{i=1}^m y(X_i)$. Then:
+\begin{enumerate}[label=(\alph*),leftmargin=1.8em,itemsep=2pt]
+  \item $y(Z) \equiv \log_P(Z) \pmod{M}$ for every $Z \in U$.
+  \item On the range $d = \Lambda_y(\mathbf{Y}) - \Lambda_y(\mathbf{X}) - y(Z) \in [-(m+1)(M-1),\, m(M-1)]$, the degree-$4m$ polynomial
+  \[
+    \Qfilt(d) = \prod_{j=-m}^{m-1} (d - jM)^2
+  \]
+  satisfies $\Qfilt(d) \ge 0$ everywhere and $\Qfilt(d) = 0 \iff M \mid d$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{(a)} Taking $Z = O$ in~\eqref{eq:2m1-rel} shows that $f(g) := \Lambda_y(\mathbf{X}) \bmod M$ depends only on $g = \val(\mathbf{X}) \in D$. Define the error function $e(t) := f([t]P) - t \pmod{M}$ on $S_D = \{t \in \ZZ/M\ZZ : [t]P \in D\}$, whose complement satisfies $(6m+4)|S_D^c| \le M$.
+For any $s \in \ZZ/M\ZZ$, since $D + D = G$, write $[s]P = \sum_{r=1}^{2m} Z_r$ with $Z_r \in U$ and partial sums $p_k = \sum_{r=1}^k \log_P(Z_r)$ ($p_0 = 0, p_{2m} = s$). Define the good set $G_s = \{t : \forall k \in \{0,\dots,2m\},\, t + p_k \in S_D\}$. By the union bound, $|G_s^c| \le (2m+1)|S_D^c|$. On $G_s$, telescoping~\eqref{eq:2m1-rel} along the $2m$ steps shows that $e(t+s) - e(t) \equiv c(s) := \sum_{r=1}^{2m}(y(Z_r) - \log_P(Z_r)) \pmod{M}$ is constant.
+
+For any $s_1, s_2 \in \ZZ/M\ZZ$, the bad complement of $G_{s_1} \cap (G_{s_2} - s_1) \cap G_{s_1+s_2}$ has size at most $3(2m+1)|S_D^c| = (6m+3)|S_D^c| < M$ (if $|S_D^c|=0$, the intersection is all of $\ZZ/M\ZZ$). Hence there exists $t_0$ lying in all three sets, giving
+\begin{align*}
+  c(s_1 + s_2) &\equiv e(t_0 + s_1 + s_2) - e(t_0) \\
+               &\equiv \bigl(e(t_0 + s_1 + s_2) - e(t_0 + s_1)\bigr) + \bigl(e(t_0 + s_1) - e(t_0)\bigr)
+               \equiv c(s_1) + c(s_2) \pmod{M},
+\end{align*}
+so $c : \ZZ/M\ZZ \to \ZZ/M\ZZ$ is a group homomorphism (\leanid{majority\_difference\_homomorphism}). Setting $Z = P$ in~\eqref{eq:2m1-rel} shows $e(t+1) - e(t) \equiv 0 \pmod{M}$ on $S_D \cap (S_D - 1)$, whose complement has size $\le 2|S_D^c|$. Together with $|G_1^c| \le (2m+1)|S_D^c|$, $(2m+3)|S_D^c| < M$ forces a common point $t_1$, hence $c(1) \equiv 0$, so $c \equiv 0$ identically. Finally, for every $Z \in U$ with $\lambda_Z = \log_P(Z)$, the complement of $G_{\lambda_Z} \cap S_D \cap (S_D - \lambda_Z)$ has size $\le (2m+3)|S_D^c| < M$, yielding a point $t_2$ where $y(Z) - \lambda_Z \equiv e(t_2 + \lambda_Z) - e(t_2) \equiv c(\lambda_Z) \equiv 0 \pmod{M}$ (\texttt{theoremB\_majority\_homomorphism\_certification}).
+
+\emph{(b)} Clearly $\Qfilt(d) \ge 0$ as a product of integer squares, and $\Qfilt(d) = 0$ iff $d = jM$ for some $j \in \{-m,\dots,m-1\}$. For $d \in [-(m+1)(M-1),\, m(M-1)]$, every multiple $jM$ in this interval satisfies $-(m+1) < j < m$, hence $j \in \{-m,\dots,m-1\}$ (\texttt{theoremB\_filter\_soundness}).
+\end{proof}
+
+For each translation $Z\in U\cup\{O,P\}$ use a separate test. Inside that test $Z$ and $y(Z)$ are fixed constants. The polynomial certificate on the two tuples includes the factor $(1+z)^{-y(Z)}$ in the truncated power-series ring used by~\cite[Section~4]{LZR26}. Only the $2m$ tuple elements need lookup vertices. A scan uses at most $H=|U|+2\le 2mT+2$ tests. A violating relation cuts the current coset by at least a factor two as in~\cite[Lemma~4.4]{LZR26}; once the factor-base labels are determined, a decomposition of the target gives its label. A separate lookup for a varying $Z$ would change the network and its budget.
+
+\section{Regular residual graphs and full contraction cost}
+\label{sec:residual}
+\subsection{Terminal labeling with exact multiplicities}\label{sec:terminal}
+Set $c=2m$. At a one-level core split with $v$ active coordinates, each core vertex has one of $R=c^v$ full labels. A lookup address originally has $k=\lceil\log_2(2T)\rceil$ bits. Extend it to $k'=R\lceil k/R\rceil$ bits by fixing the added bits to zero. Attach one unary zero constraint and one subdividing equality per added bit. This adds $c(k'-k)<cR$ internal edges and the same number of boundary ports. Each valid assignment extends uniquely. In what follows $S$ counts internal core edges \emph{after} padding and $\beta=ck'$ counts all open ports. Each terminal equality has one internal neighbor and one boundary port.
+
+\begin{proposition}[Cyclic terminal assignment]\label{prop:cyclic}
+Fix the left full labels and enumerate the right full labels once in any fixed order, periodically. In each lookup, sort its $k'$ terminals by the full label of their internal neighbor and assign the periodic list from index zero. For every active coordinate, the residual core has $c$ groups. Between each lookup and each group there are exactly $w=k'/c$ edges. If the left row $\gamma$ has $t_\gamma$ terminal incidences, its deterministic contribution to any full pair-label cell is at most $t_\gamma/R+c$.
+\end{proposition}
+\begin{proof}
+The number of occurrences of residue $j<R$ in the prefix of length $n$ is $\lfloor(n+R-1-j)/R\rfloor$. A contiguous interval of length $t$ contains at most $\lceil t/R\rceil$ occurrences. A lookup contributes at most one such interval to any given left row, which proves the additive $c$ bound. Over $k'$ positions, every full label occurs exactly $k'/R$ times. Exactly $R/c$ full labels have any prescribed symbol at the queried coordinate. Their total is $k'/c$, independently of the lookup or the chosen lift. Empty core groups can be retained as scalar factors when necessary.
+\end{proof}
+
+The remaining right vertices can still be labeled to control the internal pair loads. For a fixed cell the mean of their random contribution $X$ is at most $(L_\gamma-t_\gamma)/R$. At tilt $\theta/\Delta_R$, the moment of $X+t_\gamma/R$ is at most
+\[
+ \exp\!\left\{\frac{(e^\theta-1)(L_\gamma-t_\gamma)+\theta t_\gamma}{R\Delta_R}\right\}
+ \le \exp\!\left\{\frac{(e^\theta-1)L_*}{R\Delta_R}\right\}.
+\]
+The proof of~\eqref{eq:passes} therefore gives the common absolute cap $(1+d_2)L_*/R+c$ for the complete cell. The additive allowance is explicit: to absorb it into a relative tolerance $\delta_t$ require $cR^2\le\delta_t S$. On the residual graph, if $R_0=r^{u_0}$ divides $c$ and $h=c/R_0$ vertices are assigned to each label on each side, each bucket pair then has weight exactly $h^2w=\beta/R_0^2$. Divisibility by $R_0$ is a sufficient choice for this particular residual labeling. Other scalar contractions can use their own labeling.
+
+This gives a finite example for the residual graph itself. Let $r=9$, $u_0=242$, $m=9^{242}$ and $c=2m$. Choose the number of edges as $\beta=c^2\lceil 2^w/c^2\rceil$. Every lookup--group pair then has the integral multiplicity $\beta/c^2$. The exact bucket loads allow the entire tolerance $\delta=1/500$ for family rounding. Taking $w=\RegularLowExponent$, $a=256$ for $P_0\le\beta$, or $w=\RegularHighExponent$, $a=259$ for $P_0\le10\beta$, gives $\log_2(\text{leaf visits})/\beta$ bounded above by $0.999785$ and $0.999910$, respectively, by~\eqref{eq:leafvisits}. Here $\beta$ counts residual edges. A field bit length $b$ enters separately in the cost comparison of Section~\ref{sec:ledger}.
+
+\subsection{Cost of an entry of a stopped tensor}
+\label{sec:entry}
+Let $\lambda=\lceil\log_2(b+2)\rceil$, $m=\max(2,\lceil\lambda^{1/4}\rceil)$ and $c=2m$. The following continuation supplies the entry cost used in the asymptotic result. All statements in this paragraph apply for sufficiently large $b$, under the polynomial-time arithmetic predicates and the packet-entry algorithm of the cited constructions. Set
+\[
+ v=\left\lfloor\frac{\lambda}{128\lceil\log_2 c\rceil}\right\rfloor,\quad
+ s=\lceil8\log_2\lambda\rceil,\quad a_0=v+s,\quad a_1=a_0+v+s .
+\]
+Then $R=c^v\le2^{\lambda/128}$, $2^{a_1}=b^{o(1)}$ and $k'=\Theta(b/m)$. The original core has $\Theta(mb)$ edges, maximum degree $O(b^{3/4})$ on the high side and degree two on the subdividing side. Padding preserves these orders. The absolute load tests~\eqref{eq:passes}, the terminal allowance $cR^2=o(S)$ and the per-family padding condition hold for fixed positive tolerances: $(c(c+1))^v2^{a_0-v}\le R^3 2^{a_0-v}=o(S)$. The root mode count has logarithm $O(S/\sqrt v)$. A child has $O(S/c)=O(b)$ internal edges and inherited precision $O(mb\,2^{a_0})$ by~\eqref{eq:thmA-cancel}.
+
+Fix the boundary bits of a stopped tensor and let $M_1$ be its internal size. If $M_1\le b/m$, direct summation costs $2^{O(b/m)}$ including the packet entries. Otherwise make one further \emph{scalar} split with $c$ groups, $v$ active levels and packet exponent $a_1$. Here $M_1>b/m$, the maximum retained degree is $O(b^{3/4}+2^{a_0})$, and even the symmetric pair-load condition holds since $R^2\log R=o(b^{1/4}/m)$. Family rounding satisfies $R^3 2^{a_1-v}=o(b/m)$. At the least favorable active level, $D_i\ge2^{a_0}\lambda^8$, so the inherited precision divided by $M_1D_i/v$ is $O(m^2v/\lambda^8)=o(1)$. The additional mode exponent is therefore $O(b/\sqrt v)$. Each direct leaf has $O(b/m)$ edges. At these two depths, packet entry evaluation has exponent $O((2^{a_0}+2^{a_1})\log S)=o(b/m)$, including canonical evaluation at the creation precision. Numbers of nodes, lifts and groups are polynomial in $S$. Since $b/\sqrt v=o(b/m)$, the stopped-entry cost satisfies
+\begin{equation}\label{eq:told}
+ T_{\rm old}\le 2^{O(b/m)} .
+\end{equation}
+This derivation follows the inherited precision through the extra split. The constant in~\eqref{eq:told} depends on the entry algorithms. For a finite instance, the fallback with $e$ free internal wires costs at most $d+2^e t$ when one assignment, including all local entries, costs at most $t$ and decoding costs at most $d$.
+
+\subsection{Digit reconstruction and the finite bit-operation budget}\label{sec:ledger}
+Each term of the core expansion has $c$ stopped factors and $c$ original lookups, hence $n_{\rm res}=2c$. With $h_{\rm dig}=\lfloor\beta/(n_{\rm res}+1)\rfloor\ge1$ and creation precision at most $p_{\max}$, put $J=\lceil p_{\max}/h_{\rm dig}\rceil$. There are at most $D=J^{n_{\rm res}}$ digit tuples per term. Different vertex widths permit the smaller product $\prod_j J_j$. Let $I$ bound the number of core terms per fixed translation; it counts nodes, lifts and modes. Write $P$ for the number of prefix tests per iteration, $N$ for the number of iterations, and $H$ for the fixed translations per prefix. For one digit tuple let $F$ bound the scalar bit operations excluding entry calls, and let $Q$ bound the number of entry calls. Bound the cost of one call (stopped or lookup, including digit extraction) by $t$. Let $L$ bound per-term reconstruction, $U$ fixed-translation setup, and $V$ the remaining work of the entire computation, including Stage~I, target decomposition, coset maintenance and output. Each bound is a maximum over its indicated calls in the same units.
+\begin{theorem}[Complete residual budget]\label{thm:work}
+The total counted work is at most $A+Ct$, where
+\begin{align}
+ A&=V+NPH\{U+I[L+DF]\},&
+ C&=NPHIDQ. \label{eq:ledger}
+\end{align}
+Let $L_b=\lfloor\sqrt{2^b-1}\rfloor$. When $A\le L_b$ and $C>0$, the greatest nonnegative integer entry cost for which this bound is strictly below $2^{b/2}$ is
+\begin{equation}\label{eq:budget}
+ t_{\max}=\left\lfloor\frac{L_b-A}{C}\right\rfloor .
+\end{equation}
+If $A>L_b$ even zero entry cost exceeds the available integer budget. If $C=0$ only $A$ is relevant.
+\end{theorem}
+\begin{proof}
+A digit tuple uses at most $F+\sum_{q=1}^Q t_q\le F+Qt$ bit operations. Summing over its digit tuples and terms, then the translations, prefixes and iterations, gives~\eqref{eq:ledger}. The same bound holds when those counts depend on earlier choices and their respective maxima are used. For integer work $x$, $x<2^{b/2}$ is equivalent to $x^2\le 2^b-1$. Integer division gives~\eqref{eq:budget}, for odd as well as even $b$.
+\end{proof}
+
+A small exact check illustrates the equality boundary in a different, explicitly declared unit. Enumerate a $K_{4,4}$ residual with one edge per pair, one term and one digit tuple. Counting table reads, each of $2^{16}$ assignments reads four lookup entries and evaluates four stopped entries. Thus $A=C=262144$ in reads when a stopped entry costs $t$ reads. At $b=39$ the largest admitted $t$ is one; at $b=40$ it is two. At $b=40$, $t=3$ gives equality and fails the strict test.
+
+For the schedule of Section~\ref{sec:entry}, $\log_2 I=O(S/\sqrt v+\log S)$, $\log_2 D=O(m\log S)$ and $H,P,N$ are respectively at most $2mT+2$, $O(mb+1)$ and $1+\lceil N_{\rm lab}\log_2 \Mlab\rceil$ with $N_{\rm lab}=O(mT+1)$ table labels. The scalar residual has $\beta=\Theta(b)$ wires and degree $k'=\beta/(2m)$. The precision and length conditions of~\cite[Lemma~5.2]{LZR26} hold after digit expansion: $p'=\beta+n_{\rm res}h_{\rm dig}+n_{\rm res}\lceil\log_2(\kappa\ell)\rceil+2=O(\beta)$ and the packed truncation length is $O(n_{\rm res}\kappa\ell)=o(\beta)$, with $\kappa=O(\log S)$ and $\ell=O(m)$. Its degree parameter is $\Theta(\log m)$. That lemma gives $(\beta+\mathcal L)^{O(1)} T_{\rm old}\,2^{O(\beta/\sqrt{\log m})}$ including on-demand entry calls. Enumerating assignments and branching depth first stores one path, its counters and coefficient arrays of polynomial bit length in $S+\mathcal L$, as required by that lemma. The lookup and digit costs obey the same entry bound or polynomial factors in the description length $\mathcal L=2^{O(b/m)}\poly(b)$. The core-term and digit exponents, the scans, and Stage~I [with $\log_2 T=O(b/m+\log m)$ in~\eqref{eq:block}] all fit in $O(b/\sqrt{\log m})$. Here Stage~I uses the same conditional-expectation counting networks and the same polynomial-time coset operations as~\cite[Sections~3--4]{LZR26}. This proves the conditional asymptotic time $2^{O(b/\sqrt{\log\log b})}$ for the revised construction.
+
+\subsection{Recalculated model projections}\label{sec:projected}
+To quantify what is left out by a mode-only comparison, fix $r=9$, $\delta=0.002$, $\rho=2(1+\delta)/r$ and the ten residual levels
+\[
+ (3917,3905,3904,3904,3903,3902,3902,3901,3900,3900).
+\]
+With $C_0=2\sqrt2\,\pi/\ln2$, the leading residual exponent per wire is
+\[
+ s_{\rm res}=\rho^{10}+
+ C_0\sqrt{\tfrac89(1+\delta)\,1.01}\sum_{d=0}^9
+       \frac{\rho^d}{\sqrt{u_d+2/3}}=\ResidualRatio\quad\text{(rounded)}.
+\]
+At $\eta=0.00002$ for the core, taking the idealized boundary $\beta=2b$ leaves $(1/2-\eta-2s_{\rm res})b\simeq\BudgetSpare\,b$ exponent bits for all other work. The factors $NPH$, digit tuples, entry evaluations and the increase from $k$ to $k'$ must fit this margin in any finite claim.
+
+For comparison with the same leading model, put $\ell_m=\log_2 m$, $C_{\rm EC}=25000$ as a scenario input, and $C_m=C_0\sqrt{1.02\cdot1.01}=\CoreCoefficient$ (rounded). The expression
+\[
+ B=2+2\log_2(C_m C_{\rm EC}/\eta)+2\ell_m+\log_2(1+\ell_m)
+\]
+gives $B\simeq\ProjectedB$ for $m=9^{3917}$. Under the relaxation $C_m=C_0$ and $\eta=1/2-2C_0\sqrt{(72/49)/(u+2/3)}$, the smallest value on $3863\le u<4300$, $m=9^u$, is $\RelaxedB$ at $u=3864$. Its integer floor is 24,577. Using $C=2200$ as the multiplicative-group size coefficient gives $\PrimeProjectedB$ and $\PrimeRelaxedB$ in the corresponding two scenarios. These values describe $\log_2\log_2 b$ within the specified model. Akshima et al.~\cite[Theorem~3 and Corollary~2]{ABH26} provide explicit constants for multiplication and an $O(mb)$ size for the full point-sum network. If the same size coefficient is imposed on the randomized scenarios with $m=5,7$ and respective quadratic and cubic linear algebra, the corresponding projections are $\RandomFive$ and $\RandomSeven$. In those comparisons one uses $\tau=(1/2-1/m)/(C_{\rm EC}m)$, $v_* = C_0^2(72/49)/\tau^2-2/3$, and $B=\log_2[4(v_*\log_2 9-\log_2(C_{\rm EC}m/136))]$. None of these projections evaluates the full budget~\eqref{eq:ledger}.
+
+\section{Formal scope and reproducibility}\label{sec:lean}
+The companion project builds with Lean~4.36.0~\cite{MU21}, using its standard library alone (zero Mathlib dependency). Table~\ref{tab:lean} maps all 45 named statements across the four modules and records their exact axiom footprints as audited by \path{lean/Main.lean}. The 24 statements in the first three modules cover exact $2$-adic valuation and taper optimality, the group-count objective, bipartite MGF factorization, per-family rounding and majority-homomorphism certification; the 21 statements in \texttt{CoverageAndResidual} cover interval rounding, finite Cauchy--Schwarz on the attained support, seed selection from the two raw moments, cyclic incidence counts, sums of entry calls, continuation work and the strict square-root entry threshold. The input moment estimates~\eqref{eq:moments}, the tensor contraction algorithm and its asymptotic bit-operation bounds are mathematical inputs or arguments in the paper and are not imported as custom axioms. The kernel reports no \texttt{sorry} and no project-specific axiom across all 45 statements; eleven statements in \texttt{CoverageAndResidual} use the standard \texttt{Classical.choice} axiom.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.18}
+\caption{All 45 statements mechanically verified in pure Lean~4.36.0 (\texttt{lean/}). Zero \texttt{sorry}, zero custom axioms, zero external dependencies.}
+\label{tab:lean}
+\begin{tabular}{@{}p{3.4cm}>{\raggedright\arraybackslash}p{8.3cm}>{\raggedright\arraybackslash}p{3.1cm}@{}}
+\toprule
+\textbf{Module} & \textbf{Verified Statements (45 total)} & \textbf{Axioms} \\
+\midrule
+\texttt{TaperedHermite} (10) &
+\texttt{legendre\_v2\_fact}, \texttt{sameLevelDistLoss\_eq}, \texttt{theoremA\_exact\_cancellation}, \texttt{theoremA\_exact\_cancellation\_equality}, \texttt{theoremA\_exact\_cancellation\_all\_nodes}, \texttt{openai\_D10\_sum\_exact}, \texttt{theoremA\_optimal\_taper\_identity}, \texttt{theoremA\_optimal\_taper\_total\_sum}, \texttt{theoremA\_variational\_optimality}, \texttt{theoremA\_global\_lower\_bound} &
+\texttt{[propext, Quot.sound]} \\
+\addlinespace[4pt]
+\texttt{MajorityHomomorphism} (3) &
+\texttt{majority\_difference\_homomorphism}, \texttt{theoremB\_majority\_homomorphism\_certification}, \texttt{theoremB\_filter\_soundness} &
+\texttt{[propext, Quot.sound]} \\
+\addlinespace[4pt]
+\texttt{GroupOptimumAnd\-Chernoff} (11) &
+\texttt{stage1\_cauchy\_schwarz\_potential}, \texttt{stage1\_high\_density\_coverage}, \texttt{r8\_optimal\_among\_powers\_of\_two}, \texttt{r9\_globally\_optimal}, \texttt{raghavan\_pessimistic\_step}, \texttt{bipartite\_mgf\_factorization}, \texttt{active\_label\_ordered\_pairs\_exact}, \texttt{per\_family\_packet\_rounding\_exact}, \texttt{asymmetric\_two\_pass\_load\_bound}, \texttt{k\_rr\_balanced\_pair\_load}, \texttt{paired\_xy\_symbol\_collision\_bound} &
+\texttt{[propext, Quot.sound]} (\texttt{[propext]} alone for 3 identities) \\
+\addlinespace[4pt]
+\texttt{CoverageAndResidual} (21) &
+\texttt{stage1\_power\_bound}, \texttt{stage1\_moment\_budget}, \texttt{stage1\_block\_parameters}, \texttt{stage1\_selected\_density}, \texttt{stage1\_coverage\_from\_moments}, \texttt{stage1\_count\_cauchy}, \texttt{stage1\_coverage\_from\_counts}, \texttt{stage1\_interval\_rounding}, \texttt{cyclic\_label\_prefix}, \texttt{terminal\_interval\_load}, \texttt{terminal\_full\_cycles}, \texttt{residual\_uniform\_cell}, \texttt{residual\_bucket\_load}, \texttt{padded\_width}, \texttt{residual\_work\_bound}, \texttt{stopped\_entry\_direct\_bound}, \texttt{residual\_strict\_budget}, \texttt{entry\_budget\_iff}, \texttt{full\_batch\_work}, \texttt{stopped\_continuation\_work}, \texttt{residual\_bit\_threshold\_iff} &
+\texttt{[propext, Quot.sound]} (0 axioms for \texttt{residual\_\allowbreak strict\_\allowbreak budget}; 11 use standard \texttt{Classical.choice}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The project entry point \path{scripts/verify_pass8_cauchy_hermite_thresholds.py} recalculates all numbers in this article (including the published one-step baseline column of Table~\ref{tab:headline}) using Python's standard library. Its options \texttt{-{}-output} and \texttt{-{}-tex-output} generate the JSON record and the LaTeX inputs. The leaf counts, baseline checks, moment regression and strict entry thresholds use exact arithmetic. The leading-envelope comparisons use 70-digit decimal arithmetic.
+
+\section{Conclusion}
+The exact coefficient loss gives a finite interpolation precision for each active level. At degree three, $M=2^{\DegreeThreeWireExponent}$ and $P_0\le M$ suffice in the one-step example to visit fewer than $2^M$ leaf assignments. The required stronger factor-base density follows from the moment estimates once the mass condition controls diagonal collisions. For each fixed translation, cyclic ports give the residual graph an exact multiplicity and~\eqref{eq:ledger} counts its entry calls and digit reconstructions. A scalar continuation bounds stopped-entry evaluation asymptotically. A finite elliptic-curve crossover in bit operations requires explicit implementation costs in~\eqref{eq:budget}; the passing values at $M=2^w$ and the double-logarithmic projections answer different quantitative questions. At 256 bits these results establish no improvement over the square-root benchmark.
+
+\section*{Acknowledgments and AI assistance}
+The author directed this research. Gemini and Antigravity assisted with the original derivations, manuscript and Lean development. ChatGPT and Codex assisted with cross-checks, the revised proofs and the numerical calculations. The author assumes scientific responsibility for the paper (ORCID: \texttt{0009-0007-1319-7083}).
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}

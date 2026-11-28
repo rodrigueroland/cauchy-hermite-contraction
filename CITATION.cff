@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+title: "Cauchy-Hermite Boolean tensor contraction: precision loss, dense factor bases and residual costs"
+message: "If you use this manuscript, Lean 4 formalization, or verification script, please cite this work as below."
+type: software
+authors:
+  - family-names: "ROLAND"
+    given-names: "Rodrigue"
+    orcid: "https://orcid.org/0009-0007-1319-7083"
+repository-code: "https://github.com/rodrigueroland/cauchy-hermite-contraction"
+url: "https://github.com/rodrigueroland/cauchy-hermite-contraction"
+license: "MIT"
+version: "1.0.0"
+date-released: "2026-11-28"
+keywords:
+  - "Boolean tensor network contraction"
+  - "Cauchy-Hermite deformation"
+  - "discrete logarithm problem"
+  - "elliptic curves"
+  - "Lean 4"
+  - "formal verification"
+abstract: >-
+  Tighter interpolation, packing, factor-base coverage, and residual cost bounds
+  for the Cauchy-Hermite Boolean tensor contraction framework (OpenAI Appendix D)
+  and its deterministic discrete-logarithm reduction (Liu, Zhang, and Ren),
+  accompanied by 45 machine-checked Lean 4.36.0 theorems (zero sorry, zero custom
+  axioms, zero Mathlib dependency) and an exact standard-library Python verifier.

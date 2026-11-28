@@ -1,0 +1,10 @@
+name = "CauchyHermiteBounds"
+version = "0.1.0"
+defaultTargets = ["CauchyHermiteBounds", "verify_axioms"]
+
+[[lean_lib]]
+name = "CauchyHermiteBounds"
+
+[[lean_exe]]
+name = "verify_axioms"
+root = "Main"
