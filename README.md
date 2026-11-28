@@ -1,12 +1,13 @@
 # Cauchy–Hermite Boolean Tensor Contraction: Precision Loss, Dense Factor Bases and Residual Costs
 
 [![Verify Lean 4 & Python](https://github.com/rodrigueroland/cauchy-hermite-contraction/actions/workflows/verify.yml/badge.svg)](https://github.com/rodrigueroland/cauchy-hermite-contraction/actions/workflows/verify.yml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24614957.svg)](https://doi.org/10.5281/zenodo.24614957)
 [![Lean 4.36.0](https://img.shields.io/badge/Lean-4.36.0-blue.svg)](lean/lean-toolchain)
 [![Theorems](https://img.shields.io/badge/Verified%20Statements-45%20(0%20sorry)-brightgreen.svg)](lean/Main.lean)
 [![License: MIT / CC BY 4.0](https://img.shields.io/badge/License-MIT%20%2F%20CC%20BY%204.0-lightgrey.svg)](LICENSE)
 
 **Author:** Rodrigue ROLAND · **ORCID:** [0009-0007-1319-7083](https://orcid.org/0009-0007-1319-7083)  
-**Manuscript:** [`paper/cauchy_hermite_thresholds.pdf`](paper/cauchy_hermite_thresholds.pdf) (15 pages, 28 November 2026)
+**DOI:** [10.5281/zenodo.24614957](https://doi.org/10.5281/zenodo.24614957) · **Manuscript:** [`paper/cauchy_hermite_thresholds.pdf`](paper/cauchy_hermite_thresholds.pdf) (15 pages, 28 November 2026)
 
 ---
 
@@ -124,8 +125,10 @@ If you use this paper or formalization, please cite:
   title        = {Cauchy--Hermite Boolean tensor contraction: precision loss, dense factor bases and residual costs},
   year         = {2026},
   month        = nov,
-  howpublished = {GitHub repository and preprint},
-  url          = {https://github.com/rodrigueroland/cauchy-hermite-contraction}
+  publisher    = {Zenodo},
+  version      = {1.0.0},
+  doi          = {10.5281/zenodo.24614957},
+  url          = {https://doi.org/10.5281/zenodo.24614957}
 }
 ```
 
